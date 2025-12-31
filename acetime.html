@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AceTime - AI Video Chat</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: white;
+        }
+
+        .header {
+            background: rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 1rem 2rem;
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .logo-section {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .logo {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, #a855f7, #3b82f6);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+        }
+
+        .logo-text h1 {
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+
+        .logo-text p {
+            font-size: 0.75rem;
+            color: #c084fc;
+        }
+
+        .recording-indicator {
+            display: none;
+            align-items: center;
+            gap: 0.5rem;
+            background: rgba(239, 68, 68, 0.2);
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            border: 1px solid rgba(239, 68, 68, 0.5);
+        }
+
+        .recording-indicator.active {
+            display: flex;
+        }
+
+        .recording-dot {
+            width: 12px;
+            height: 12px;
+            background: #ef4444;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 1.5rem;
+        }
+
+        .video-section {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .video-container {
+            background: rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(20px);
+            border-radius: 20px;
+            padding: 1.5rem;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .video-wrapper {
+            position: relative;
+            aspect-ratio: 16/9;
+            background: linear-gradient(135deg, #1f2937, #111827);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        #localVideo {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .video-placeholder {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0, 0, 0, 0.5);
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .video-placeholder.hidden {
+            display: none;
+        }
+
+        .placeholder-icon {
+            width: 96px;
+            height: 96px;
+            background: linear-gradient(135deg, #a855f7, #3b82f6);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 48px;
+        }
+
+        .pip-video {
+            position: absolute;
+            bottom: 1rem;
+            right: 1rem;
+            width: 192px;
+            height: 144px;
+            background: #1f2937;
+            border-radius: 8px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            overflow: hidden;
+            display: none;
+        }
+
+        .pip-video.active {
+            display: block;
+        }
+
+        #remoteVideo {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 1rem;
+            margin-top: 1.5rem;
+        }
+
+        .control-btn {
+            padding: 1rem;
+            border-radius: 50%;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+        }
+
+        .start-btn {
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white;
+            padding: 0.75rem 2rem;
+            border-radius: 50px;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-weight: 600;
+            font-size: 1rem;
+        }
+
+        .start-btn:hover {
+            transform: scale(1.05);
+        }
+
+        .mute-btn, .video-btn {
+            background: #374151;
+            color: white;
+        }
+
+        .mute-btn:hover, .video-btn:hover {
+            background: #4b5563;
+        }
+
+        .mute-btn.muted, .video-btn.off {
+            background: #ef4444;
+        }
+
+        .end-btn {
+            background: #ef4444;
+            color: white;
+            padding: 1rem 1.5rem;
+            border-radius: 50px;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-weight: 600;
+        }
+
+        .end-btn:hover {
+            background: #dc2626;
+        }
+
+        .chat-btn {
+            background: #3b82f6;
+            color: white;
+        }
+
+        .chat-btn:hover {
+            background: #2563eb;
+        }
+
+        .notes-section {
+            background: rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(20px);
+            border-radius: 20px;
+            padding: 1.5rem;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .notes-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .notes-title {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 1.25rem;
+            font-weight: 600;
+        }
+
+        .notes-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .icon-btn {
+            padding: 0.5rem;
+            background: #374151;
+            border: none;
+            border-radius: 8px;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .icon-btn:hover {
+            background: #4b5563;
+        }
+
+        .download-btn {
+            background: #7c3aed;
+        }
+
+        .download-btn:hover {
+            background: #6d28d9;
+        }
+
+        .notes-list {
+            max-height: 260px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .note-item {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 1rem;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .note-timestamp {
+            font-size: 0.75rem;
+            color: #c084fc;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .note-text {
+            font-size: 0.875rem;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 3rem 0;
+            color: #9ca3af;
+        }
+
+        .chat-section {
+            background: rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(20px);
+            border-radius: 20px;
+            padding: 1.5rem;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            flex-direction: column;
+            height: calc(100vh - 200px);
+        }
+
+        .chat-header {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+            font-size: 1.25rem;
+            font-weight: 600;
+        }
+
+        .messages-container {
+            flex: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+            padding-right: 0.5rem;
+        }
+
+        .message {
+            padding: 0.75rem;
+            border-radius: 8px;
+            font-size: 0.875rem;
+        }
+
+        .message-user {
+            background: rgba(59, 130, 246, 0.3);
+            margin-left: 2rem;
+        }
+
+        .message-ai {
+            background: rgba(168, 85, 247, 0.3);
+            margin-right: 2rem;
+        }
+
+        .message-system {
+            background: rgba(107, 114, 128, 0.3);
+            text-align: center;
+        }
+
+        .message-timestamp {
+            font-size: 0.75rem;
+            color: #d1d5db;
+            margin-top: 0.25rem;
+            display: block;
+        }
+
+        .chat-input-container {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .chat-input {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+            padding: 0.5rem 1rem;
+            color: white;
+            outline: none;
+        }
+
+        .chat-input::placeholder {
+            color: #9ca3af;
+        }
+
+        .chat-input:focus {
+            border-color: #3b82f6;
+        }
+
+        .send-btn {
+            background: #3b82f6;
+            color: white;
+            padding: 0.5rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .send-btn:hover {
+            background: #2563eb;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        @media (max-width: 1024px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="header-content">
+            <div class="logo-section">
+                <div class="logo">📹</div>
+                <div class="logo-text">
+                    <h1>AceTime</h1>
+                    <p>AI-Powered Video Chat</p>
+                </div>
+            </div>
+            <div class="recording-indicator" id="recordingIndicator">
+                <div class="recording-dot"></div>
+                <span>Recording</span>
+            </div>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="main-grid">
+            <div class="video-section">
+                <div class="video-container">
+                    <div class="video-wrapper">
+                        <video id="localVideo" autoplay muted playsinline></video>
+                        <div class="video-placeholder" id="videoPlaceholder">
+                            <div class="placeholder-icon">📹</div>
+                            <h3>Ready to connect</h3>
+                            <p>Click Start Call to begin</p>
+                        </div>
+                        <div class="pip-video" id="pipVideo">
+                            <video id="remoteVideo" autoplay playsinline></video>
+                        </div>
+                    </div>
+
+                    <div class="controls">
+                        <button class="control-btn start-btn" id="startBtn">
+                            📞 Start Call
+                        </button>
+                        <button class="control-btn mute-btn hidden" id="muteBtn">🎤</button>
+                        <button class="control-btn video-btn hidden" id="videoBtn">📹</button>
+                        <button class="control-btn end-btn hidden" id="endBtn">📞 End Call</button>
+                        <button class="control-btn chat-btn hidden" id="chatBtn">💬</button>
+                    </div>
+                </div>
+
+                <div class="notes-section">
+                    <div class="notes-header">
+                        <div class="notes-title">
+                            <span>✨</span>
+                            <span>AI Notes</span>
+                        </div>
+                        <div class="notes-actions hidden" id="notesActions">
+                            <button class="icon-btn" id="copyBtn" title="Copy notes">📋</button>
+                            <button class="icon-btn download-btn" id="downloadBtn" title="Download notes">⬇️</button>
+                        </div>
+                    </div>
+                    <div class="notes-list" id="notesList">
+                        <div class="empty-state">
+                            AI notes will appear here during your call
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="chat-section">
+                <div class="chat-header">
+                    <span>💬</span>
+                    <span>Chat & AI Assistant</span>
+                </div>
+                <div class="messages-container" id="messagesContainer">
+                    <div class="empty-state">
+                        <div style="font-size: 48px; margin-bottom: 1rem;">💬</div>
+                        <p>Start chatting or ask AI for help</p>
+                    </div>
+                </div>
+                <div class="chat-input-container">
+                    <input 
+                        type="text" 
+                        class="chat-input" 
+                        id="chatInput" 
+                        placeholder="Type a message or ask AI..."
+                    >
+                    <button class="send-btn" id="sendBtn">Send</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let localStream = null;
+        let isCallActive = false;
+        let isMuted = false;
+        let isVideoOff = false;
+        let notesInterval = null;
+        let notes = [];
+        let messages = [];
+
+        const elements = {
+            startBtn: document.getElementById('startBtn'),
+            muteBtn: document.getElementById('muteBtn'),
+            videoBtn: document.getElementById('videoBtn'),
+            endBtn: document.getElementById('endBtn'),
+            chatBtn: document.getElementById('chatBtn'),
+            localVideo: document.getElementById('localVideo'),
+            remoteVideo: document.getElementById('remoteVideo'),
+            videoPlaceholder: document.getElementById('videoPlaceholder'),
+            pipVideo: document.getElementById('pipVideo'),
+            recordingIndicator: document.getElementById('recordingIndicator'),
+            notesList: document.getElementById('notesList'),
+            notesActions: document.getElementById('notesActions'),
+            copyBtn: document.getElementById('copyBtn'),
+            downloadBtn: document.getElementById('downloadBtn'),
+            messagesContainer: document.getElementById('messagesContainer'),
+            chatInput: document.getElementById('chatInput'),
+            sendBtn: document.getElementById('sendBtn')
+        };
+
+        elements.startBtn.addEventListener('click', startCall);
+        elements.muteBtn.addEventListener('click', toggleMute);
+        elements.videoBtn.addEventListener('click', toggleVideo);
+        elements.endBtn.addEventListener('click', endCall);
+        elements.sendBtn.addEventListener('click', sendMessage);
+        elements.chatInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') sendMessage();
+        });
+        elements.copyBtn.addEventListener('click', copyNotes);
+        elements.downloadBtn.addEventListener('click', downloadNotes);
+
+        async function startCall() {
+            try {
+                localStream = await navigator.mediaDevices.getUserMedia({ 
+                    video: true, 
+                    audio: true 
+                });
+                
+                elements.localVideo.srcObject = localStream;
+                elements.videoPlaceholder.classList.add('hidden');
+                elements.pipVideo.classList.add('active');
+                
+                elements.startBtn.classList.add('hidden');
+                elements.muteBtn.classList.remove('hidden');
+                elements.videoBtn.classList.remove('hidden');
+                elements.endBtn.classList.remove('hidden');
+                elements.chatBtn.classList.remove('hidden');
+                elements.recordingIndicator.classList.add('active');
+                
+                isCallActive = true;
+                
+                addMessage('system', 'Call started - AI recording enabled');
+                startAINotes();
+            } catch (err) {
+                alert('Unable to access camera/microphone. Please grant permissions.');
+                console.error(err);
+            }
+        }
+
+        function endCall() {
+            if (localStream) {
+                localStream.getTracks().forEach(track => track.stop());
+            }
+            
+            elements.localVideo.srcObject = null;
+            elements.videoPlaceholder.classList.remove('hidden');
+            elements.pipVideo.classList.remove('active');
+            
+            elements.startBtn.classList.remove('hidden');
+            elements.muteBtn.classList.add('hidden');
+            elements.videoBtn.classList.add('hidden');
+            elements.endBtn.classList.add('hidden');
+            elements.chatBtn.classList.add('hidden');
+            elements.recordingIndicator.classList.remove('active');
+            
+            isCallActive = false;
+            stopAINotes();
+            
+            addMessage('system', 'Call ended - Recording saved');
+        }
+
+        function toggleMute() {
+            if (localStream) {
+                const audioTrack = localStream.getAudioTracks()[0];
+                audioTrack.enabled = !audioTrack.enabled;
+                isMuted = !isMuted;
+                
+                elements.muteBtn.classList.toggle('muted');
+                elements.muteBtn.textContent = isMuted ? '🔇' : '🎤';
+            }
+        }
+
+        function toggleVideo() {
+            if (localStream) {
+                const videoTrack = localStream.getVideoTracks()[0];
+                videoTrack.enabled = !videoTrack.enabled;
+                isVideoOff = !isVideoOff;
+                
+                elements.videoBtn.classList.toggle('off');
+                elements.videoBtn.textContent = isVideoOff ? '📹' : '📹';
+            }
+        }
+
+        function startAINotes() {
+            const sampleNotes = [
+                "📝 Discussion about project timeline started",
+                "💡 Key point: Q1 deliverables mentioned",
+                "✅ Action item: Schedule follow-up meeting",
+                "🎯 Decision: Use agile methodology",
+                "📊 Budget allocation discussed",
+                "🔍 Review of current progress",
+                "⚡ Quick decision needed on resources",
+                "📈 Performance metrics reviewed"
+            ];
+
+            notesInterval = setInterval(() => {
+                const note = {
+                    text: sampleNotes[Math.floor(Math.random() * sampleNotes.length)],
+                    timestamp: new Date().toLocaleTimeString()
+                };
+                notes.push(note);
+                renderNotes();
+            }, 8000);
+        }
+
+        function stopAINotes() {
+            if (notesInterval) {
+                clearInterval(notesInterval);
+                notesInterval = null;
+            }
+        }
+
+        function renderNotes() {
+            if (notes.length === 0) {
+                elements.notesList.innerHTML = '<div class="empty-state">AI notes will appear here during your call</div>';
+                elements.notesActions.classList.add('hidden');
+                return;
+            }
+
+            elements.notesActions.classList.remove('hidden');
+            elements.notesList.innerHTML = notes.map(note => `
+                <div class="note-item">
+                    <div class="note-timestamp">${note.timestamp}</div>
+                    <div class="note-text">${note.text}</div>
+                </div>
+            `).join('');
+            
+            elements.notesList.scrollTop = elements.notesList.scrollHeight;
+        }
+
+        function addMessage(type, text) {
+            const message = {
+                type,
+                text,
+                timestamp: new Date().toLocaleTimeString()
+            };
+            messages.push(message);
+            renderMessages();
+        }
+
+        function renderMessages() {
+            if (messages.length === 0) {
+                elements.messagesContainer.innerHTML = `
+                    <div class="empty-state">
+                        <div style="font-size: 48px; margin-bottom: 1rem;">💬</div>
+                        <p>Start chatting or ask AI for help</p>
+                    </div>
+                `;
+                return;
+            }
+
+            elements.messagesContainer.innerHTML = messages.map(msg => `
+                <div class="message message-${msg.type}">
+                    ${msg.text}
+                    <span class="message-timestamp">${msg.timestamp}</span>
+                </div>
+            `).join('');
+            
+            elements.messagesContainer.scrollTop = elements.messagesContainer.scrollHeight;
+        }
+
+        function sendMessage() {
+            const text = elements.chatInput.value.trim();
+            if (text) {
+                addMessage('user', text);
+                elements.chatInput.value = '';
+                
+                setTimeout(() => {
+                    const response = text.includes('?') 
+                        ? `AI Assistant: Let me help with that. ${text}`
+                        : `AI Assistant: I've noted that. Understood.`;
+                    addMessage('ai', response);
+                }, 1000);
+            }
+        }
+
+        function copyNotes() {
+            const notesText = notes.map(n => `${n.timestamp}: ${n.text}`).join('\n');
+            navigator.clipboard.writeText(notesText).then(() => {
+                alert('Notes copied to clipboard!');
+            });
+        }
+
+        function downloadNotes() {
+            const notesText = notes.map(n => `${n.timestamp}: ${n.text}`).join('\n');
+            const blob = new Blob([notesText], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `acetime-notes-${new Date().toISOString()}.txt`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+    </script>
+</body>
+</html>
